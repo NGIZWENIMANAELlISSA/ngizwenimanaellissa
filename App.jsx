@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 const initialUsers = [
   {
@@ -72,7 +72,21 @@ const permissions = {
 export default function App() {
   // AUTHENTICATION
   const [page, setPage] = useState("login");
-  const [users, setUsers] = useState(initialUsers);
+  // Load saved accounts and always make sure the first Admin account exists.
+  const [users, setUsers] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("epgahondo_users") || "[]");
+      const hasAdmin = saved.some(u => u.role === "Admin");
+      return hasAdmin ? saved : [...saved, ...initialUsers];
+    } catch {
+      return initialUsers;
+    }
+  });
+
+  // Save user accounts in this browser after changes.
+  useEffect(() => {
+    localStorage.setItem("epgahondo_users", JSON.stringify(users));
+  }, [users]);
   const [user, setUser] = useState(null);
 
   const [name, setName] = useState("");
@@ -695,6 +709,16 @@ export default function App() {
                     Forgot Password?
                   </p>
                   <button type="submit">LOGIN</button>
+                  <div style={{
+                    marginTop: 14, padding: 12, borderRadius: 7,
+                    background: "#eef5ff", color: "#17375e",
+                    fontSize: 13, lineHeight: 1.6
+                  }}>
+                    <b>Initial Admin Login (first setup)</b><br />
+                    Username: <b>kabera</b><br />
+                    Password: <b>kabera@2007</b><br />
+                    <span>Use these details to sign in as the school administrator.</span>
+                  </div>
                 </form>
                 <p className="switch" onClick={() => {
                   setMessage("");
@@ -1103,13 +1127,22 @@ export default function App() {
                     <div className="table-wrap">
                       <table>
                         <thead><tr>
-                          <th>Name</th><th>Email</th><th>Role</th>
+                          <th>Name</th><th>Username</th><th>Email</th><th>Role</th>
                         </tr></thead>
                         <tbody>
                           {users.map(u =>
                             <tr key={u.id}>
-                              <td>{u.name}</td><td>{u.email}</td><td>{u.role}</td>
+                              <td>{u.name}</td>
+                              <td>{u.username}</td>
+                              <td>{u.email}</td>
+                              <td>
+                                <span className="role-tag">{u.role}</span>
+                                {u.role === "Admin" && <strong style={{ marginLeft: 8 }}>Main Administrator</strong>}
+                              </td>
                             </tr>
+                          )}
+                          {users.length === 0 && (
+                            <tr><td colSpan="4">No user accounts found.</td></tr>
                           )}
                         </tbody>
                       </table>
