@@ -69,6 +69,50 @@ const permissions = {
   ]
 };
 
+// Role-specific navigation. Each link opens a real section in this app.
+const navigationByRole = {
+  Admin: [
+    ["Dashboard", "Dashboard", "▦"], ["Students", "Students", "🎓"],
+    ["Teachers", "Teachers", "👩‍🏫"], ["Classes", "Classes", "🏫"],
+    ["Attendance", "Attendance", "📋"], ["Examinations", "Examinations", "📝"],
+    ["Results", "Results", "📊"], ["School Fees", "School Fees", "💳"],
+    ["Parents", "Parents", "👪"], ["Reports", "Reports", "📑"],
+    ["Users & Roles", "Users", "👥"], ["Settings", "Settings", "⚙️"]
+  ],
+  Headteacher: [
+    ["Dashboard", "Dashboard", "▦"], ["Students", "Students", "🎓"],
+    ["Teachers", "Teachers", "👩‍🏫"], ["Classes", "Classes", "🏫"],
+    ["Attendance", "Attendance", "📋"], ["Examinations", "Examinations", "📝"],
+    ["Results", "Results", "📊"], ["Parents", "Parents", "👪"],
+    ["Reports", "Reports", "📑"]
+  ],
+  Teacher: [
+    ["Dashboard", "Dashboard", "▦"], ["My Classes", "Classes", "🏫"],
+    ["Students", "Students", "🎓"], ["Attendance", "Attendance", "📋"],
+    ["Examinations", "Examinations", "📝"], ["Results", "Results", "📊"]
+  ],
+  Accountant: [
+    ["Dashboard", "Dashboard", "▦"], ["Fees & Payments", "School Fees", "💳"],
+    ["Students", "Students", "🎓"],
+    ["Financial Reports", "Reports", "📑"]
+  ],
+  Secretary: [
+    ["Dashboard", "Dashboard", "▦"], ["Students", "Students", "🎓"],
+    ["Teachers", "Teachers", "👩‍🏫"], ["Classes", "Classes", "🏫"],
+    ["Parents", "Parents", "👪"]
+  ],
+  Parent: [
+    ["Dashboard", "Dashboard", "▦"], ["My Children", "My Children", "👪"],
+    ["My Child's Attendance", "My Attendance", "📋"],
+    ["My Child's Results", "My Results", "📊"]
+  ],
+  Student: [
+    ["Dashboard", "Dashboard", "▦"], ["My Profile", "My Profile", "👤"],
+    ["My Classes", "Classes", "🏫"], ["My Attendance", "My Attendance", "📋"],
+    ["My Results", "My Results", "📊"]
+  ]
+};
+
 export default function App() {
   // AUTHENTICATION
   const [page, setPage] = useState("login");
@@ -76,8 +120,11 @@ export default function App() {
   const [users, setUsers] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("epgahondo_users") || "[]");
-      const hasAdmin = saved.some(u => u.role === "Admin");
-      return hasAdmin ? saved : [...saved, ...initialUsers];
+      const hasInitialAdmin = saved.some(u =>
+        u.username?.toLowerCase() === "kabera" ||
+        u.email?.toLowerCase() === "admin@epgahondo.rw"
+      );
+      return hasInitialAdmin ? saved : [...saved, ...initialUsers];
     } catch {
       return initialUsers;
     }
@@ -87,6 +134,7 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("epgahondo_users", JSON.stringify(users));
   }, [users]);
+
   const [user, setUser] = useState(null);
 
   const [name, setName] = useState("");
@@ -113,13 +161,13 @@ export default function App() {
   const [section, setSection] = useState("Dashboard");
 
   // STUDENTS
-  const [students, setStudents] = useState([]);
+  const [students, setStudents] = useState(() => JSON.parse(localStorage.getItem("epgahondo_students") || "[]"));
   const [studentName, setStudentName] = useState("");
   const [studentClass, setStudentClass] = useState("P1");
   const [search, setSearch] = useState("");
 
   // STAFF
-  const [teachers, setTeachers] = useState([]);
+  const [teachers, setTeachers] = useState(() => JSON.parse(localStorage.getItem("epgahondo_teachers") || "[]"));
   const [teacherName, setTeacherName] = useState("");
   const [teacherSubject, setTeacherSubject] = useState("");
 
@@ -136,18 +184,25 @@ export default function App() {
   const [newUserPassword, setNewUserPassword] = useState("");
 
   // ATTENDANCE
-  const [attendance, setAttendance] = useState([]);
+  const [attendance, setAttendance] = useState(() => JSON.parse(localStorage.getItem("epgahondo_attendance") || "[]"));
 
   // RESULTS
-  const [results, setResults] = useState([]);
+  const [results, setResults] = useState(() => JSON.parse(localStorage.getItem("epgahondo_results") || "[]"));
   const [resultStudent, setResultStudent] = useState("");
   const [resultSubject, setResultSubject] = useState("");
   const [resultMark, setResultMark] = useState("");
 
   // SCHOOL FEES
-  const [payments, setPayments] = useState([]);
+  const [payments, setPayments] = useState(() => JSON.parse(localStorage.getItem("epgahondo_payments") || "[]"));
   const [feeStudent, setFeeStudent] = useState("");
   const [feeAmount, setFeeAmount] = useState("");
+
+  // Save school records locally so demo data remains after refreshing the page.
+  useEffect(() => { localStorage.setItem("epgahondo_students", JSON.stringify(students)); }, [students]);
+  useEffect(() => { localStorage.setItem("epgahondo_teachers", JSON.stringify(teachers)); }, [teachers]);
+  useEffect(() => { localStorage.setItem("epgahondo_attendance", JSON.stringify(attendance)); }, [attendance]);
+  useEffect(() => { localStorage.setItem("epgahondo_results", JSON.stringify(results)); }, [results]);
+  useEffect(() => { localStorage.setItem("epgahondo_payments", JSON.stringify(payments)); }, [payments]);
 
   // OTHER
   const [parentName, setParentName] = useState("");
@@ -370,15 +425,17 @@ export default function App() {
       return showMessage("Password must contain at least 6 characters.");
     }
 
-    if (users.some(u =>
-      u.email.toLowerCase() === newUserEmail.toLowerCase()
-    )) {
+    if (!newUserName.trim() || !newUserEmail.trim()) {
+      return showMessage("Enter the user's full name and email.");
+    }
+
+    if (users.some(u => u.email?.toLowerCase() === newUserEmail.toLowerCase())) {
       return showMessage("Email already exists.");
     }
 
     const account = {
       id: Date.now(),
-      name: newUserName,
+      name: newUserName.trim(),
       username: newUserEmail.split("@")[0],
       email: newUserEmail.toLowerCase(),
       phone: "",
@@ -391,6 +448,25 @@ export default function App() {
     setNewUserEmail("");
     setNewUserPassword("");
     showMessage("User account created.");
+  }
+
+
+  // ADMIN: change a staff member's role (the primary Admin account is protected).
+  function updateUserRole(id, nextRole) {
+    if (user?.role !== "Admin") return showMessage("Only Admin can change user roles.");
+    if (nextRole === "Admin") return showMessage("A second Admin cannot be created from this screen.");
+    setUsers(old => old.map(u => u.id === id && u.role !== "Admin" ? { ...u, role: nextRole } : u));
+    showMessage("User role updated.");
+  }
+
+  function deleteUser(id) {
+    if (user?.role !== "Admin") return showMessage("Only Admin can delete user accounts.");
+    const target = users.find(u => u.id === id);
+    if (!target || target.role === "Admin") return showMessage("The main Admin account cannot be deleted here.");
+    if (window.confirm(`Delete account for ${target.name}?`)) {
+      setUsers(old => old.filter(u => u.id !== id));
+      showMessage("User account deleted.");
+    }
   }
 
   // ATTENDANCE
@@ -566,6 +642,11 @@ export default function App() {
           color: #b8c9df;
           margin-bottom: 30px;
         }
+        .sidebar nav {
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+        }
         .menu {
           width: 100%;
           text-align: left;
@@ -590,27 +671,6 @@ export default function App() {
         }
         .topbar h3 { color: #17375e; margin: 0; }
         .content { padding: 28px; }
-        .dashboard-hero {
-          color: white;
-          padding: 30px;
-          border-radius: 16px;
-          margin-bottom: 22px;
-          box-shadow: 0 8px 24px #102b5020;
-        }
-        .dashboard-hero h2 { margin: 10px 0; font-size: 27px; }
-        .dashboard-hero p { margin: 0; max-width: 720px; line-height: 1.6; opacity: .94; }
-        .dashboard-eyebrow { font-size: 11px; letter-spacing: 2px; font-weight: 800; opacity: .85; }
-        .dashboard-role-pill { display: inline-block; margin-top: 18px; padding: 6px 12px; border: 1px solid #ffffff80; border-radius: 20px; font-size: 12px; }
-        .admin-hero { background: linear-gradient(120deg,#102b50,#2463ad); }
-        .headteacher-hero { background: linear-gradient(120deg,#174b45,#2a8a72); }
-        .teacher-hero { background: linear-gradient(120deg,#49316f,#8660b5); }
-        .accountant-hero { background: linear-gradient(120deg,#65421a,#b47b2c); }
-        .secretary-hero { background: linear-gradient(120deg,#174a69,#348db1); }
-        .parent-hero { background: linear-gradient(120deg,#783c58,#bd6688); }
-        .student-hero { background: linear-gradient(120deg,#24577c,#39a0b5); }
-        .dashboard-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
-        .dashboard-shortcuts { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
-        @media(max-width:750px) { .dashboard-columns { grid-template-columns: 1fr; } .dashboard-hero { padding: 22px; } }
         .welcome h2 { color: #17375e; }
         .welcome p { color: #77869a; }
         .stats {
@@ -693,8 +753,10 @@ export default function App() {
           .sidebar { width: 100%; }
           .sidebar nav {
             display: grid;
-            grid-template-columns: repeat(2,1fr);
+            grid-template-columns: repeat(2,minmax(0,1fr));
+            gap: 4px;
           }
+          .menu { min-width: 0; }
           .content { padding: 15px; }
           .topbar { padding: 15px; }
         }
@@ -809,16 +871,18 @@ export default function App() {
               <span className="role-tag">{user.role}</span>
             </div>
             <nav>
-              {allMenus.filter(item => can(item)).map(item => (
+              {(navigationByRole[user.role] || navigationByRole.Student).map(([label, target, icon]) => (
                 <button
-                  key={item}
-                  className={`menu ${section === item ? "active" : ""}`}
+                  type="button"
+                  key={`${label}-${target}`}
+                  className={`menu ${section === target ? "active" : ""}`}
+                  title={`Open ${label}`}
                   onClick={() => {
-                    setSection(item);
+                    setSection(target);
                     setMessage("");
                   }}
                 >
-                  {item === "Dashboard" ? "▦" : "●"} &nbsp; {item}
+                  <span aria-hidden="true">{icon}</span> &nbsp; {label}
                 </button>
               ))}
             </nav>
@@ -836,134 +900,73 @@ export default function App() {
             <section className="content">
 
               {section === "Dashboard" && (
-                <div className={`role-dashboard dashboard-${user.role.toLowerCase()}`}>
-                  {user.role === "Admin" && (
-                    <>
-                      <div className="dashboard-hero admin-hero">
-                        <span className="dashboard-eyebrow">SCHOOL CONTROL CENTER</span>
-                        <h2>Welcome back, {user.name}</h2>
-                        <p>Manage E.P GAHONDO operations, users and school information from one place.</p>
-                        <span className="dashboard-role-pill">Administrator</span>
-                      </div>
-                      <div className="stats">
-                        {card("Total Students", students.length, "🎓")}
-                        {card("Teachers", teachers.length, "👨‍🏫")}
-                        {card("Classes", classes.length, "🏫")}
-                        {card("Attendance Records", attendance.length, "📋")}
-                      </div>
-                      <div className="dashboard-columns">
-                        <div className="panel">
-                          <h3>Administration overview</h3>
-                          <p>Registered user accounts: <b>{users.length}</b></p>
-                          <p>Examination results recorded: <b>{results.length}</b></p>
-                          <p>Fee payments recorded: <b>{payments.length}</b></p>
-                        </div>
-                        <div className="panel">
-                          <h3>Quick administration</h3>
-                          <p>Use Users to manage staff accounts and Settings to update your administrator credentials.</p>
-                          <button className="primary" onClick={() => setSection("Users")}>Manage Users</button>
-                        </div>
-                      </div>
-                    </>
-                  )}
+                <>
+                  <div className="welcome">
+                    <h2>Welcome, {user.name}!</h2>
+                    <p>E.P GAHONDO School Management Dashboard</p>
+                  </div>
+                  <div className="stats">
+                    {card("Total Students", students.length, "🎓")}
+                    {card("Teachers", teachers.length, "👨‍🏫")}
+                    {card("Classes", classes.length, "🏫")}
+                    {card("Attendance", attendance.length, "📋")}
+                  </div>
+                  <div className="panel">
+                    <h3>School Information</h3>
+                    <p><b>School:</b> E.P GAHONDO</p>
+                    <p><b>Location:</b> Nyabihu, Rwanda</p>
+                    <p><b>Academic Year:</b> 2026 - 2027</p>
+                    <p><b>Logged in as:</b> {user.role}</p>
+                  </div>
+                  <div className="panel">
+                    <h3>{user.role} Dashboard</h3>
+                    <p>{({
+                      Admin: "Full school administration: manage every module, user account, role, school record and system setting.",
+                      Headteacher: "Monitor teaching, staff, classes, attendance, examinations, results and school reports.",
+                      Teacher: "Manage class activities, mark attendance and enter or review student results.",
+                      Accountant: "Record school-fee payments and monitor fee and financial reports.",
+                      Secretary: "Register students and maintain school, teacher and parent records.",
+                      Parent: "Follow your linked child's attendance and examination results.",
+                      Student: "View your own classes, attendance and examination results."
+                    })[user.role] || "Your school workspace."}</p>
+                    <h4>Modules you can access</h4>
+                    {allowedMenus.map(m => <span key={m} className="role-tag" style={{ margin: 5 }}>{m}</span>)}
+                  </div>
+                  {user.role === "Admin" && <div className="panel">
+                    <h3>Administration Overview</h3>
+                    <p><b>Registered accounts:</b> {users.length}</p>
+                    <p><b>Students:</b> {students.length} &nbsp; <b>Teachers:</b> {teachers.length}</p>
+                    <p><b>Attendance records:</b> {attendance.length} &nbsp; <b>Results:</b> {results.length}</p>
+                    <p><b>Fees collected:</b> {payments.reduce((sum, p) => sum + Number(p.amount || 0), 0).toLocaleString()} RWF</p>
+                    <p>Use <b>Users</b> to create staff accounts and manage roles. Use <b>Settings</b> to change your own login details.</p>
+                  </div>}
+                </>
+              )}
 
-                  {user.role === "Headteacher" && (
-                    <>
-                      <div className="dashboard-hero headteacher-hero">
-                        <span className="dashboard-eyebrow">SCHOOL LEADERSHIP</span>
-                        <h2>Good day, {user.name}</h2>
-                        <p>Your dashboard for supervising teaching, learners and school activities.</p>
-                        <span className="dashboard-role-pill">Headteacher</span>
-                      </div>
-                      <div className="stats">
-                        {card("Learners", students.length, "🎓")}
-                        {card("Teaching Staff", teachers.length, "👩‍🏫")}
-                        {card("Classes", classes.length, "🏫")}
-                        {card("Attendance Records", attendance.length, "🗓️")}
-                      </div>
-                      <div className="panel"><h3>Leadership priorities</h3><p>Review attendance, follow examination progress, and coordinate teachers and classes.</p><p>Results entered: <b>{results.length}</b></p></div>
-                    </>
-                  )}
+              {section === "My Profile" && user.role === "Student" && (
+                <div className="panel">
+                  <h2>My Student Profile</h2>
+                  <p><b>Name:</b> {user.name}</p>
+                  <p><b>Username:</b> {user.username || "Not set"}</p>
+                  <p><b>Account role:</b> Student</p>
+                  <p className="message">Student personal records can be connected to the school database by the administrator.</p>
+                </div>
+              )}
 
-                  {user.role === "Teacher" && (
-                    <>
-                      <div className="dashboard-hero teacher-hero">
-                        <span className="dashboard-eyebrow">TEACHING WORKSPACE</span>
-                        <h2>Welcome to your class workspace, {user.name}</h2>
-                        <p>Focus on learners, classroom attendance and examination results.</p>
-                        <span className="dashboard-role-pill">Teacher</span>
-                      </div>
-                      <div className="stats">
-                        {card("Learners in School", students.length, "🎓")}
-                        {card("Available Classes", classes.length, "📚")}
-                        {card("Attendance Records", attendance.length, "📝")}
-                        {card("Results Recorded", results.length, "📊")}
-                      </div>
-                      <div className="panel"><h3>Your teaching tasks</h3><p>1. Open Students to view the learner list.</p><p>2. Use Attendance to record attendance.</p><p>3. Use Examinations and Results to manage assessment information.</p></div>
-                    </>
-                  )}
+              {section === "My Children" && user.role === "Parent" && (
+                <div className="panel">
+                  <h2>My Children</h2>
+                  <p>This page is reserved for children linked to your parent account.</p>
+                  <p className="message">No child has been linked to this account yet. Please contact the school administrator or secretary.</p>
+                </div>
+              )}
 
-                  {user.role === "Accountant" && (
-                    <>
-                      <div className="dashboard-hero accountant-hero">
-                        <span className="dashboard-eyebrow">FINANCE OFFICE</span>
-                        <h2>Finance dashboard, {user.name}</h2>
-                        <p>Monitor school fee records and keep track of payments entered in the system.</p>
-                        <span className="dashboard-role-pill">Accountant</span>
-                      </div>
-                      <div className="stats">
-                        {card("Payments Recorded", payments.length, "🧾")}
-                        {card("Total Collected", `${payments.reduce((sum, item) => sum + Number(item.amount || 0), 0).toLocaleString()} RWF`, "💰")}
-                        {card("Registered Learners", students.length, "🎓")}
-                        {card("Reports Available", 1, "📈")}
-                      </div>
-                      <div className="panel"><h3>Finance tasks</h3><p>Record payments under School Fees and review the Reports section.</p></div>
-                    </>
-                  )}
-
-                  {user.role === "Secretary" && (
-                    <>
-                      <div className="dashboard-hero secretary-hero">
-                        <span className="dashboard-eyebrow">SCHOOL OFFICE</span>
-                        <h2>Office workspace, {user.name}</h2>
-                        <p>Keep learner, parent and staff records organized and up to date.</p>
-                        <span className="dashboard-role-pill">Secretary</span>
-                      </div>
-                      <div className="stats">
-                        {card("Registered Learners", students.length, "🎓")}
-                        {card("Teachers", teachers.length, "👩‍🏫")}
-                        {card("Classes", classes.length, "🏫")}
-                        {card("Parent Records", parentName ? 1 : 0, "👪")}
-                      </div>
-                      <div className="panel"><h3>Office tasks</h3><p>Register learners, maintain staff information, and organize parent contact records.</p></div>
-                    </>
-                  )}
-
-                  {user.role === "Parent" && (
-                    <>
-                      <div className="dashboard-hero parent-hero">
-                        <span className="dashboard-eyebrow">FAMILY PORTAL</span>
-                        <h2>Welcome, {user.name}</h2>
-                        <p>Use this portal to follow school attendance and academic results shared with your account.</p>
-                        <span className="dashboard-role-pill">Parent</span>
-                      </div>
-                      <div className="panel"><h3>Your learner information</h3><p>Your account is not yet linked to a specific learner. Ask the school administrator to connect your parent account to your child before personal results and attendance can be displayed.</p></div>
-                      <div className="dashboard-shortcuts"><button className="primary" onClick={() => setSection("Results")}>View Results</button><button className="primary" onClick={() => setSection("Attendance")}>View Attendance</button></div>
-                    </>
-                  )}
-
-                  {user.role === "Student" && (
-                    <>
-                      <div className="dashboard-hero student-hero">
-                        <span className="dashboard-eyebrow">LEARNER PORTAL</span>
-                        <h2>Keep learning, {user.name}!</h2>
-                        <p>Your personal space for checking school results, attendance and class information.</p>
-                        <span className="dashboard-role-pill">Student</span>
-                      </div>
-                      <div className="panel"><h3>Your student profile</h3><p>Your account is not yet linked to a learner record. Ask the school office to link it so your personal class, results and attendance can appear here.</p></div>
-                      <div className="dashboard-shortcuts"><button className="primary" onClick={() => setSection("Results")}>My Results</button><button className="primary" onClick={() => setSection("Attendance")}>My Attendance</button><button className="primary" onClick={() => setSection("Classes")}>My Classes</button></div>
-                    </>
-                  )}
+              {(section === "My Attendance" || section === "My Results") &&
+                (user.role === "Parent" || user.role === "Student") && (
+                <div className="panel">
+                  <h2>{section === "My Attendance" ? "My Attendance" : "My Results"}</h2>
+                  <p>These records will show only the student or children connected to this account.</p>
+                  <p className="message">Your school account must first be linked to the correct student record. Contact the school administrator if this page is empty.</p>
                 </div>
               )}
 
@@ -1237,24 +1240,29 @@ export default function App() {
                   </div>
                   <div className="panel">
                     <h2>Registered Users</h2>
+                    <p>Passwords are never displayed. The main Admin account is protected; only Admin can change staff roles or delete staff accounts.</p>
                     <div className="table-wrap">
                       <table>
                         <thead><tr>
-                          <th>Name</th><th>Email</th><th>Role</th>
+                          <th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Actions</th>
                         </tr></thead>
                         <tbody>
                           {users.map(u =>
                             <tr key={u.id}>
                               <td>{u.name}</td>
-                              <td>{u.email}</td>
+                              <td>{u.role === "Admin" ? "Protected" : u.username}</td>
+                              <td>{u.role === "Admin" ? "Protected administrator account" : u.email}</td>
                               <td>
-                                <span className="role-tag">{u.role}</span>
-                                {u.role === "Admin" && <strong style={{ marginLeft: 8 }}>Main Administrator</strong>}
+                                {u.role === "Admin" ? <><span className="role-tag">Admin</span><strong style={{ marginLeft: 8 }}>Main Administrator</strong></> :
+                                  <select value={u.role} onChange={e => updateUserRole(u.id, e.target.value)}>
+                                    {roles.filter(r => r !== "Admin").map(r => <option key={r} value={r}>{r}</option>)}
+                                  </select>}
                               </td>
+                              <td>{u.role !== "Admin" && <button type="button" className="delete" onClick={() => deleteUser(u.id)}>Delete</button>}</td>
                             </tr>
                           )}
                           {users.length === 0 && (
-                            <tr><td colSpan="3">No user accounts found.</td></tr>
+                            <tr><td colSpan="5">No user accounts found.</td></tr>
                           )}
                         </tbody>
                       </table>
