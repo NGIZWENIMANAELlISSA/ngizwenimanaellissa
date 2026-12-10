@@ -590,6 +590,27 @@ export default function App() {
         }
         .topbar h3 { color: #17375e; margin: 0; }
         .content { padding: 28px; }
+        .dashboard-hero {
+          color: white;
+          padding: 30px;
+          border-radius: 16px;
+          margin-bottom: 22px;
+          box-shadow: 0 8px 24px #102b5020;
+        }
+        .dashboard-hero h2 { margin: 10px 0; font-size: 27px; }
+        .dashboard-hero p { margin: 0; max-width: 720px; line-height: 1.6; opacity: .94; }
+        .dashboard-eyebrow { font-size: 11px; letter-spacing: 2px; font-weight: 800; opacity: .85; }
+        .dashboard-role-pill { display: inline-block; margin-top: 18px; padding: 6px 12px; border: 1px solid #ffffff80; border-radius: 20px; font-size: 12px; }
+        .admin-hero { background: linear-gradient(120deg,#102b50,#2463ad); }
+        .headteacher-hero { background: linear-gradient(120deg,#174b45,#2a8a72); }
+        .teacher-hero { background: linear-gradient(120deg,#49316f,#8660b5); }
+        .accountant-hero { background: linear-gradient(120deg,#65421a,#b47b2c); }
+        .secretary-hero { background: linear-gradient(120deg,#174a69,#348db1); }
+        .parent-hero { background: linear-gradient(120deg,#783c58,#bd6688); }
+        .student-hero { background: linear-gradient(120deg,#24577c,#39a0b5); }
+        .dashboard-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+        .dashboard-shortcuts { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+        @media(max-width:750px) { .dashboard-columns { grid-template-columns: 1fr; } .dashboard-hero { padding: 22px; } }
         .welcome h2 { color: #17375e; }
         .welcome p { color: #77869a; }
         .stats {
@@ -709,16 +730,6 @@ export default function App() {
                     Forgot Password?
                   </p>
                   <button type="submit">LOGIN</button>
-                  <div style={{
-                    marginTop: 14, padding: 12, borderRadius: 7,
-                    background: "#eef5ff", color: "#17375e",
-                    fontSize: 13, lineHeight: 1.6
-                  }}>
-                    <b>Initial Admin Login (first setup)</b><br />
-                    Username: <b>kabera</b><br />
-                    Password: <b>kabera@2007</b><br />
-                    <span>Use these details to sign in as the school administrator.</span>
-                  </div>
                 </form>
                 <p className="switch" onClick={() => {
                   setMessage("");
@@ -825,33 +836,135 @@ export default function App() {
             <section className="content">
 
               {section === "Dashboard" && (
-                <>
-                  <div className="welcome">
-                    <h2>Welcome, {user.name}!</h2>
-                    <p>E.P GAHONDO School Management Dashboard</p>
-                  </div>
-                  <div className="stats">
-                    {card("Total Students", students.length, "🎓")}
-                    {card("Teachers", teachers.length, "👨‍🏫")}
-                    {card("Classes", classes.length, "🏫")}
-                    {card("Attendance", attendance.length, "📋")}
-                  </div>
-                  <div className="panel">
-                    <h3>School Information</h3>
-                    <p><b>School:</b> E.P GAHONDO</p>
-                    <p><b>Location:</b> Nyabihu, Rwanda</p>
-                    <p><b>Academic Year:</b> 2026 - 2027</p>
-                    <p><b>Logged in as:</b> {user.role}</p>
-                  </div>
-                  <div className="panel">
-                    <h3>Your Permissions</h3>
-                    <p>You can access the following modules:</p>
-                    {allowedMenus.map(m =>
-                      <span key={m} className="role-tag"
-                        style={{ margin: 5 }}>{m}</span>
-                    )}
-                  </div>
-                </>
+                <div className={`role-dashboard dashboard-${user.role.toLowerCase()}`}>
+                  {user.role === "Admin" && (
+                    <>
+                      <div className="dashboard-hero admin-hero">
+                        <span className="dashboard-eyebrow">SCHOOL CONTROL CENTER</span>
+                        <h2>Welcome back, {user.name}</h2>
+                        <p>Manage E.P GAHONDO operations, users and school information from one place.</p>
+                        <span className="dashboard-role-pill">Administrator</span>
+                      </div>
+                      <div className="stats">
+                        {card("Total Students", students.length, "🎓")}
+                        {card("Teachers", teachers.length, "👨‍🏫")}
+                        {card("Classes", classes.length, "🏫")}
+                        {card("Attendance Records", attendance.length, "📋")}
+                      </div>
+                      <div className="dashboard-columns">
+                        <div className="panel">
+                          <h3>Administration overview</h3>
+                          <p>Registered user accounts: <b>{users.length}</b></p>
+                          <p>Examination results recorded: <b>{results.length}</b></p>
+                          <p>Fee payments recorded: <b>{payments.length}</b></p>
+                        </div>
+                        <div className="panel">
+                          <h3>Quick administration</h3>
+                          <p>Use Users to manage staff accounts and Settings to update your administrator credentials.</p>
+                          <button className="primary" onClick={() => setSection("Users")}>Manage Users</button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {user.role === "Headteacher" && (
+                    <>
+                      <div className="dashboard-hero headteacher-hero">
+                        <span className="dashboard-eyebrow">SCHOOL LEADERSHIP</span>
+                        <h2>Good day, {user.name}</h2>
+                        <p>Your dashboard for supervising teaching, learners and school activities.</p>
+                        <span className="dashboard-role-pill">Headteacher</span>
+                      </div>
+                      <div className="stats">
+                        {card("Learners", students.length, "🎓")}
+                        {card("Teaching Staff", teachers.length, "👩‍🏫")}
+                        {card("Classes", classes.length, "🏫")}
+                        {card("Attendance Records", attendance.length, "🗓️")}
+                      </div>
+                      <div className="panel"><h3>Leadership priorities</h3><p>Review attendance, follow examination progress, and coordinate teachers and classes.</p><p>Results entered: <b>{results.length}</b></p></div>
+                    </>
+                  )}
+
+                  {user.role === "Teacher" && (
+                    <>
+                      <div className="dashboard-hero teacher-hero">
+                        <span className="dashboard-eyebrow">TEACHING WORKSPACE</span>
+                        <h2>Welcome to your class workspace, {user.name}</h2>
+                        <p>Focus on learners, classroom attendance and examination results.</p>
+                        <span className="dashboard-role-pill">Teacher</span>
+                      </div>
+                      <div className="stats">
+                        {card("Learners in School", students.length, "🎓")}
+                        {card("Available Classes", classes.length, "📚")}
+                        {card("Attendance Records", attendance.length, "📝")}
+                        {card("Results Recorded", results.length, "📊")}
+                      </div>
+                      <div className="panel"><h3>Your teaching tasks</h3><p>1. Open Students to view the learner list.</p><p>2. Use Attendance to record attendance.</p><p>3. Use Examinations and Results to manage assessment information.</p></div>
+                    </>
+                  )}
+
+                  {user.role === "Accountant" && (
+                    <>
+                      <div className="dashboard-hero accountant-hero">
+                        <span className="dashboard-eyebrow">FINANCE OFFICE</span>
+                        <h2>Finance dashboard, {user.name}</h2>
+                        <p>Monitor school fee records and keep track of payments entered in the system.</p>
+                        <span className="dashboard-role-pill">Accountant</span>
+                      </div>
+                      <div className="stats">
+                        {card("Payments Recorded", payments.length, "🧾")}
+                        {card("Total Collected", `${payments.reduce((sum, item) => sum + Number(item.amount || 0), 0).toLocaleString()} RWF`, "💰")}
+                        {card("Registered Learners", students.length, "🎓")}
+                        {card("Reports Available", 1, "📈")}
+                      </div>
+                      <div className="panel"><h3>Finance tasks</h3><p>Record payments under School Fees and review the Reports section.</p></div>
+                    </>
+                  )}
+
+                  {user.role === "Secretary" && (
+                    <>
+                      <div className="dashboard-hero secretary-hero">
+                        <span className="dashboard-eyebrow">SCHOOL OFFICE</span>
+                        <h2>Office workspace, {user.name}</h2>
+                        <p>Keep learner, parent and staff records organized and up to date.</p>
+                        <span className="dashboard-role-pill">Secretary</span>
+                      </div>
+                      <div className="stats">
+                        {card("Registered Learners", students.length, "🎓")}
+                        {card("Teachers", teachers.length, "👩‍🏫")}
+                        {card("Classes", classes.length, "🏫")}
+                        {card("Parent Records", parentName ? 1 : 0, "👪")}
+                      </div>
+                      <div className="panel"><h3>Office tasks</h3><p>Register learners, maintain staff information, and organize parent contact records.</p></div>
+                    </>
+                  )}
+
+                  {user.role === "Parent" && (
+                    <>
+                      <div className="dashboard-hero parent-hero">
+                        <span className="dashboard-eyebrow">FAMILY PORTAL</span>
+                        <h2>Welcome, {user.name}</h2>
+                        <p>Use this portal to follow school attendance and academic results shared with your account.</p>
+                        <span className="dashboard-role-pill">Parent</span>
+                      </div>
+                      <div className="panel"><h3>Your learner information</h3><p>Your account is not yet linked to a specific learner. Ask the school administrator to connect your parent account to your child before personal results and attendance can be displayed.</p></div>
+                      <div className="dashboard-shortcuts"><button className="primary" onClick={() => setSection("Results")}>View Results</button><button className="primary" onClick={() => setSection("Attendance")}>View Attendance</button></div>
+                    </>
+                  )}
+
+                  {user.role === "Student" && (
+                    <>
+                      <div className="dashboard-hero student-hero">
+                        <span className="dashboard-eyebrow">LEARNER PORTAL</span>
+                        <h2>Keep learning, {user.name}!</h2>
+                        <p>Your personal space for checking school results, attendance and class information.</p>
+                        <span className="dashboard-role-pill">Student</span>
+                      </div>
+                      <div className="panel"><h3>Your student profile</h3><p>Your account is not yet linked to a learner record. Ask the school office to link it so your personal class, results and attendance can appear here.</p></div>
+                      <div className="dashboard-shortcuts"><button className="primary" onClick={() => setSection("Results")}>My Results</button><button className="primary" onClick={() => setSection("Attendance")}>My Attendance</button><button className="primary" onClick={() => setSection("Classes")}>My Classes</button></div>
+                    </>
+                  )}
+                </div>
               )}
 
               {section === "Students" && (
@@ -1127,13 +1240,12 @@ export default function App() {
                     <div className="table-wrap">
                       <table>
                         <thead><tr>
-                          <th>Name</th><th>Username</th><th>Email</th><th>Role</th>
+                          <th>Name</th><th>Email</th><th>Role</th>
                         </tr></thead>
                         <tbody>
                           {users.map(u =>
                             <tr key={u.id}>
                               <td>{u.name}</td>
-                              <td>{u.username}</td>
                               <td>{u.email}</td>
                               <td>
                                 <span className="role-tag">{u.role}</span>
@@ -1142,7 +1254,7 @@ export default function App() {
                             </tr>
                           )}
                           {users.length === 0 && (
-                            <tr><td colSpan="4">No user accounts found.</td></tr>
+                            <tr><td colSpan="3">No user accounts found.</td></tr>
                           )}
                         </tbody>
                       </table>
